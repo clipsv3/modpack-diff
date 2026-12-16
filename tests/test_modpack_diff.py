@@ -367,5 +367,27 @@ class OutputFormatTests(TempDirCase):
             run_cli(str(self.old), str(self.new), "--json", "--markdown")
 
 
+class MetadataEncodingTests(TempDirCase):
+    def test_jar_metadata_with_utf8_bom(self) -> None:
+        mods = self.tmp / "mods"
+        mods.mkdir()
+        bom = b"\xef\xbb\xbf"
+        with zipfile.ZipFile(mods / "bomfabric-1.0.jar", "w") as zf:
+            zf.writestr("fabric.mod.json", bom + json.dumps(
+                {"id": "bomfabric", "version": "1.2.3", "name": "BOM Fabric"}).encode())
+        with zipfile.ZipFile(mods / "bomquilt-1.0.jar", "w") as zf:
+            zf.writestr("quilt.mod.json", bom + json.dumps(
+                {"quilt_loader": {"id": "bomquilt", "version": "2.0",
+                                  "metadata": {"name": "BOM Quilt"}}}).encode())
+        with zipfile.ZipFile(mods / "bomforge-1.0.jar", "w") as zf:
+            zf.writestr("META-INF/mods.toml", bom + (
+                '[[mods]]\nmodId="bomforge"\nversion="3.0"\ndisplayName="BOM Forge"\n').encode())
+        pack = load_pack(mods)
+        self.assertEqual(
+            sorted((m.name, m.version) for m in pack.mods),
+            [("BOM Fabric", "1.2.3"), ("BOM Forge", "3.0"), ("BOM Quilt", "2.0")],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

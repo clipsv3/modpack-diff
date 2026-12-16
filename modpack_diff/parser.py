@@ -216,12 +216,13 @@ def read_jar_metadata(data: bytes) -> dict:
             names = set(zf.namelist())
             for candidate in ("fabric.mod.json", "quilt.mod.json"):
                 if candidate in names:
-                    meta = _parse_fabric_json(zf.read(candidate).decode("utf-8", "replace"))
+                    # utf-8-sig also accepts metadata saved with a UTF-8 BOM.
+                    meta = _parse_fabric_json(zf.read(candidate).decode("utf-8-sig", "replace"))
                     if meta.get("id"):
                         return meta
             for candidate in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml"):
                 if candidate in names:
-                    meta = _parse_mods_toml(zf.read(candidate).decode("utf-8", "replace"))
+                    meta = _parse_mods_toml(zf.read(candidate).decode("utf-8-sig", "replace"))
                     if meta.get("id"):
                         return meta
     except (zipfile.BadZipFile, OSError, RuntimeError):
